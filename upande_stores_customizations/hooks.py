@@ -242,3 +242,53 @@ app_license = "mit"
 # 	"Logging DocType Name": 30  # days to retain logs
 # }
 
+fixtures = [
+    {
+        "doctype": "Report",
+        "filters": {
+            "name": [
+                "in", [
+                    "Clinic Issuing Report",
+                    "Stock Balance General Stores",
+                    "Employee Issuing Report",
+                    "Fuel Issuing Report",
+                    "Stock Usage Chemical Stores",
+                    "Stock Usage Fertilizer Stores",
+                    "Stock Balance Chemical Stores",
+                    "Stock Balance Fertilizer Stores",
+                    "Stock Usage General Stores",
+                    "Purchase-Wise Average Report",
+                    "Packhouse Report"
+                ]
+            ]
+        }
+    },
+    {
+        "doctype": "Client Script",
+        "filters": {
+            "name": [
+                "in", [
+                    "Material Request - Approver",
+                    "Hide \"Purchase\" for Unauthorized Use",
+                    "Test Button on Material Request",
+                    "Filtered PO",
+                    "Reject Material Request",
+                    "Reject + Biometric",
+                    "Get Items From PO(Warehouse Field)"
+                ]
+            ]
+        }
+    },
+    {
+        "doctype": "Server Script",
+        "filters": {
+            "name": [
+                "in", [
+                    "get_warehouse_specific_stock_for_item",
+                    "Material Requests 'Purchase' Restriction"
+                ]
+            ]
+        }
+    }
+]
+

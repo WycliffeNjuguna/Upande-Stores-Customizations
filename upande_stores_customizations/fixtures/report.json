@@ -1,0 +1,1055 @@
+[
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Clinic Issuing Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Clinic Issuing Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": "{}",
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-08-02 08:12:40.947473",
+  "module": "Upande Timaflor",
+  "name": "Clinic Issuing Report",
+  "prepared_report": 0,
+  "query": "SELECT\n    -- Create a clickable link for either the material request or stock entry name.\n    -- This is a dynamic link that changes based on whether a material_request exists.\n    CASE\n        WHEN sed.material_request IS NOT NULL\n        THEN CONCAT('<a href=\"/app/material-request/', sed.material_request, '\">', sed.material_request, '</a>')\n        ELSE CONCAT('<a href=\"/app/stock-entry/', se.name, '\">', se.name, '</a>')\n    END AS material_request,\n    se.posting_date AS transaction_date,\n    sed.item_code,\n    sed.item_name,\n    emp.employee AS employee_id,\n    emp.employee_name,\n    sed.qty,\n    sed.uom,\n    sed.s_warehouse AS source_warehouse,\n    u.full_name AS issued_by\nFROM\n    -- The primary table for stock entries.\n    `tabStock Entry` se\nJOIN\n    -- Join with the stock entry details to get specific item information.\n    `tabStock Entry Detail` sed ON sed.parent = se.name\nLEFT JOIN\n    -- Left join to find the employee assigned to the material request.\n    -- A LEFT JOIN is used here because not all material issues will have an\n    -- associated material request.\n    `tabAssigned To Material` emp ON emp.parent = sed.material_request\nLEFT JOIN\n    -- Left join to get the full name of the user who created the stock entry.\n    `tabUser` u ON u.name = se.owner\nWHERE\n    -- Filter for only 'Material Issue' type stock entries.\n    se.stock_entry_type = 'Material Issue'\n    -- Filter entries by a date range provided by variables.\n    AND se.posting_date BETWEEN %(from_date)s AND %(to_date)s\n    -- Ensure the source warehouse is specified.\n    AND sed.s_warehouse IS NOT NULL\n    -- Filter for a source warehouse that contains 'Clinic' in its name.\n    AND sed.s_warehouse LIKE '%%Clinic%%'\n    -- Only include submitted documents (docstatus = 1).\n    AND se.docstatus = 1\nORDER BY\n    -- Order the results from newest to oldest transaction date.\n    se.posting_date DESC,\n    -- Then, order by the stock entry name for consistent results.\n    se.name;\n",
+  "ref_doctype": "Stock Entry",
+  "reference_report": null,
+  "report_name": "Clinic Issuing Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Clinic Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Clinician"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 1,
+    "options": null,
+    "parent": "Stock Usage General Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 1,
+    "options": null,
+    "parent": "Stock Usage General Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "item_group",
+    "fieldtype": "Select",
+    "label": "Item Group",
+    "mandatory": 1,
+    "options": "All Items\nCleaning\nElectricals\nHardware\nIrrigation Materials\nMotor Bike Spares\nOil\nPackaging Material\nPersonal Protective Equipment\nPolythene\nSpares\nSpray\nStationery\nTools",
+    "parent": "Stock Usage General Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-05-27 06:14:02.678171",
+  "module": "Upande Timaflor",
+  "name": "Stock Usage General Stores",
+  "prepared_report": 0,
+  "query": "SELECT\n    sle.item_code AS \"CODE:Link/Item:100\",\n    i.item_name AS \"ITEM NAME:Data:180\",\n    i.item_group AS \"ITEM GROUP:Data:150\",\n    sle.stock_uom AS \"UOM:Link/UOM:80\",\n    SUM(CASE WHEN sle.warehouse = \"General Store -T1 - T\" THEN ABS(sle.actual_qty) ELSE 0 END) AS \"TIMA 1:Float:100\",\n    SUM(CASE WHEN sle.warehouse = \"General Store- T2 - T\" THEN ABS(sle.actual_qty) ELSE 0 END) AS \"TIMA 2:Float:100\",\n    SUM(CASE WHEN sle.warehouse = \"General Store- T3 - T\" THEN ABS(sle.actual_qty) ELSE 0 END) AS \"TIMA 3:Float:100\",\n    SUM(CASE WHEN sle.warehouse = \"General Store -T4 - T\" THEN ABS(sle.actual_qty) ELSE 0 END) AS \"TIMA 4:Float:100\",\n    SUM(CASE WHEN sle.warehouse = \"General Store- T5 - T\" THEN ABS(sle.actual_qty) ELSE 0 END) AS \"TIMA 5:Float:100\",\n    SUM(CASE WHEN sle.warehouse = \"General Store- T6 - T\" THEN ABS(sle.actual_qty) ELSE 0 END) AS \"TIMA 6:Float:100\",\n    SUM(CASE WHEN sle.warehouse = \"General Store- T7 - T\" THEN ABS(sle.actual_qty) ELSE 0 END) AS \"TIMA 7:Float:100\",\n    SUM(CASE \n        WHEN sle.warehouse IN (\n            \"General Store -T1 - T\", \"General Store- T2 - T\", \"General Store- T3 - T\",\n            \"General Store -T4 - T\", \"General Store- T5 - T\", \"General Store- T6 - T\",\n            \"General Store- T7 - T\"\n        ) THEN ABS(sle.actual_qty)\n        ELSE 0\n    END) AS \"TOTAL:Float:100\"\nFROM\n    `tabStock Ledger Entry` sle\nJOIN\n    `tabItem` i ON sle.item_code = i.name\nJOIN\n    `tabStock Entry` se ON sle.voucher_type = 'Stock Entry' AND sle.voucher_no = se.name\nWHERE\n    sle.actual_qty < 0\n    AND sle.posting_date BETWEEN %(from_date)s AND %(to_date)s\n    AND se.purpose = 'Material Issue'\n    AND (\n        %(item_group)s IS NULL OR %(item_group)s = '' OR %(item_group)s = 'All Items' OR i.item_group = %(item_group)s\n    )\n    AND sle.warehouse IN (\n        \"General Store -T1 - T\",\n        \"General Store- T2 - T\",\n        \"General Store- T3 - T\",\n        \"General Store -T4 - T\",\n        \"General Store- T5 - T\",\n        \"General Store- T6 - T\",\n        \"General Store- T7 - T\"\n    )\nGROUP BY\n    sle.item_code, i.item_name, i.item_group, sle.stock_uom\nORDER BY\n    sle.item_code\n",
+  "ref_doctype": "Stock Ledger Entry",
+  "reference_report": null,
+  "report_name": "Stock Usage General Stores",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Stock Usage General Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Stock Usage General Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Accounts Manager"
+   },
+   {
+    "parent": "Stock Usage General Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "System Manager"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 1,
+    "options": null,
+    "parent": "Stock Usage Chemical Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 1,
+    "options": null,
+    "parent": "Stock Usage Chemical Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Chemical",
+    "fieldname": "item_group",
+    "fieldtype": "Select",
+    "label": "Item Group",
+    "mandatory": 1,
+    "options": "Chemical",
+    "parent": "Stock Usage Chemical Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-06-05 15:02:54.057078",
+  "module": "Upande Timaflor",
+  "name": "Stock Usage Chemical Stores",
+  "prepared_report": 0,
+  "query": "SELECT\n    sed.item_code AS \"CODE:Link/Item:100\",\n    i.item_name AS \"ITEM NAME:Data:200\",\n    sed.uom AS \"UOM:Link/UOM:80\",\n    SUM(CASE WHEN sed.s_warehouse = \"Chemical Store -T1 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 1:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Chemical Store -T2 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 2:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Chemical Store -T3 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 3:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Chemical Store -T4 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 4:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Chemical Store -T5 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 5:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Chemical Store -T6 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 6:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Chemical Store -T7 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 7:Float:100\",\n    SUM(CASE \n        WHEN sed.s_warehouse IN (\n            \"Chemical Store -T1 - T\", \"Chemical Store -T2 - T\",\n            \"Chemical Store -T3 - T\", \"Chemical Store -T4 - T\",\n            \"Chemical Store -T5 - T\", \"Chemical Store -T6 - T\",\n            \"Chemical Store -T7 - T\"\n        ) THEN sed.qty\n        ELSE 0 \n    END) AS \"TOTAL:Float:100\"\nFROM\n    `tabStock Entry Detail` sed\nJOIN\n    `tabStock Entry` se ON sed.parent = se.name\nJOIN\n    `tabItem` i ON sed.item_code = i.name\nWHERE\n    se.docstatus = 1  -- Only submitted entries\n    AND se.stock_entry_type = 'Manufacture'\n    AND se.posting_date BETWEEN %(from_date)s AND %(to_date)s\n    AND (\n        %(item_group)s IS NULL OR %(item_group)s = '' OR i.item_group = %(item_group)s\n    )\n    AND sed.s_warehouse IN (  -- Source warehouse (items being consumed)\n        \"Chemical Store -T1 - T\",\n        \"Chemical Store -T2 - T\",\n        \"Chemical Store -T3 - T\",\n        \"Chemical Store -T4 - T\",\n        \"Chemical Store -T5 - T\",\n        \"Chemical Store -T6 - T\",\n        \"Chemical Store -T7 - T\"\n    )\n    AND sed.qty > 0  -- Only outgoing quantities (consumed items)\nGROUP BY\n    sed.item_code, i.item_name, sed.uom\nORDER BY\n    sed.item_code",
+  "ref_doctype": "Stock Ledger Entry",
+  "reference_report": null,
+  "report_name": "Stock Usage Chemical Stores",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Stock Usage Chemical Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Stock Usage Chemical Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Accounts Manager"
+   },
+   {
+    "parent": "Stock Usage Chemical Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "System Manager"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 1,
+    "options": null,
+    "parent": "Stock Usage Fertilizer Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 1,
+    "options": null,
+    "parent": "Stock Usage Fertilizer Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Fertilizer",
+    "fieldname": "item_group",
+    "fieldtype": "Select",
+    "label": "Item Group",
+    "mandatory": 1,
+    "options": "Fertilizer",
+    "parent": "Stock Usage Fertilizer Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-06-05 15:01:29.754184",
+  "module": "Upande Timaflor",
+  "name": "Stock Usage Fertilizer Stores",
+  "prepared_report": 0,
+  "query": "SELECT\n    sed.item_code AS \"CODE:Link/Item:100\",\n    i.item_name AS \"ITEM NAME:Data:200\",\n    sed.uom AS \"UOM:Link/UOM:80\",\n    SUM(CASE WHEN sed.s_warehouse = \"Fertilizer Store -T1 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 1:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Fertilizer Store -T2 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 2:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Fertilizer Store -T3 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 3:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Fertilizer Store -T4 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 4:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Fertilizer Store -T5 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 5:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Fertilizer Store -T6 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 6:Float:100\",\n    SUM(CASE WHEN sed.s_warehouse = \"Fertilizer Store -T7 - T\" THEN sed.qty ELSE 0 END) AS \"TIMA 7:Float:100\",\n    SUM(CASE \n        WHEN sed.s_warehouse IN (\n            \"Fertilizer Store -T1 - T\", \"Fertilizer Store -T2 - T\",\n            \"Fertilizer Store -T3 - T\", \"Fertilizer Store -T4 - T\",\n            \"Fertilizer Store -T5 - T\", \"Fertilizer Store -T6 - T\",\n            \"Fertilizer Store -T7 - T\"\n        ) THEN sed.qty\n        ELSE 0 \n    END) AS \"TOTAL:Float:100\"\nFROM\n    `tabStock Entry Detail` sed\nJOIN\n    `tabStock Entry` se ON sed.parent = se.name\nJOIN\n    `tabItem` i ON sed.item_code = i.name\nWHERE\n    se.docstatus = 1  -- Only submitted entries\n    AND se.stock_entry_type = 'Manufacture'\n    AND se.posting_date BETWEEN %(from_date)s AND %(to_date)s\n    AND (\n        %(item_group)s IS NULL OR %(item_group)s = '' OR i.item_group = %(item_group)s\n    )\n    AND sed.s_warehouse IN (  -- Source warehouse (items being consumed)\n        \"Fertilizer Store -T1 - T\",\n        \"Fertilizer Store -T2 - T\",\n        \"Fertilizer Store -T3 - T\",\n        \"Fertilizer Store -T4 - T\",\n        \"Fertilizer Store -T5 - T\",\n        \"Fertilizer Store -T6 - T\",\n        \"Fertilizer Store -T7 - T\"\n    )\n    AND sed.qty > 0  -- Only outgoing quantities (consumed items)\nGROUP BY\n    sed.item_code, i.item_name, i.item_group, sed.uom\nORDER BY\n    sed.item_code",
+  "ref_doctype": "Stock Ledger Entry",
+  "reference_report": null,
+  "report_name": "Stock Usage Fertilizer Stores",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Stock Usage Fertilizer Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Stock Usage Fertilizer Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Accounts Manager"
+   },
+   {
+    "parent": "Stock Usage Fertilizer Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "System Manager"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 1,
+    "options": null,
+    "parent": "Stock Balance General Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 1,
+    "options": null,
+    "parent": "Stock Balance General Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": null,
+    "fieldname": "item_group",
+    "fieldtype": "Select",
+    "label": "Item Group",
+    "mandatory": 1,
+    "options": "All Items\nCleaning\nElectricals\nHardware\nIrrigation Materials\nMotor Bike Spares\nOil\nPackaging Material\nPersonal Protective Equipment\nPolythene\nSpares\nSpray\nStationery\nTools",
+    "parent": "Stock Balance General Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-06-23 13:26:53.323152",
+  "module": "Upande Timaflor",
+  "name": "Stock Balance General Stores",
+  "prepared_report": 0,
+  "query": "SELECT\n    b.item_code AS \"CODE:Link/Item:100\",\n    i.item_name AS \"ITEM NAME:Data:180\",\n    i.item_group AS \"ITEM GROUP:Data:150\",\n    b.stock_uom AS \"UOM:Link/UOM:80\",\n    SUM(CASE WHEN b.warehouse IN (\"General Store -T1 - T\", \"Packaging Store T1 - T\") THEN b.actual_qty ELSE 0 END) AS \"TIMA 1:Float:100\",\n    SUM(CASE WHEN b.warehouse IN (\"General Store- T2 - T\", \"Packaging Store - T2 - T\") THEN b.actual_qty ELSE 0 END) AS \"TIMA 2:Float:100\",\n    SUM(CASE WHEN b.warehouse IN (\"General Store- T3 - T\", \"Packaging Store - T3 - T\") THEN b.actual_qty ELSE 0 END) AS \"TIMA 3:Float:100\",\n    SUM(CASE WHEN b.warehouse IN (\"General Store -T4 - T\", \"Packaging Store - T4 - T\") THEN b.actual_qty ELSE 0 END) AS \"TIMA 4:Float:100\",\n    SUM(CASE WHEN b.warehouse IN (\"General Store- T5 - T\", \"Packaging Store - T5 - T\") THEN b.actual_qty ELSE 0 END) AS \"TIMA 5:Float:100\",\n    SUM(CASE WHEN b.warehouse IN (\"General Store- T6 - T\", \"Packaging Store - T6 - T\") THEN b.actual_qty ELSE 0 END) AS \"TIMA 6:Float:100\",\n    SUM(CASE WHEN b.warehouse IN (\"General Store- T7 - T\", \"Packaging Store - T7 - T\") THEN b.actual_qty ELSE 0 END) AS \"TIMA 7:Float:100\",\n    SUM(CASE \n        WHEN b.warehouse IN (\n            \"General Store -T1 - T\", \"Packaging Store T1 - T\",\n            \"General Store- T2 - T\", \"Packaging Store - T2 - T\",\n            \"General Store- T3 - T\", \"Packaging Store - T3 - T\",\n            \"General Store -T4 - T\", \"Packaging Store - T4 - T\",\n            \"General Store- T5 - T\", \"Packaging Store - T5 - T\",\n            \"General Store- T6 - T\", \"Packaging Store - T6 - T\",\n            \"General Store- T7 - T\", \"Packaging Store - T7 - T\"\n        ) THEN b.actual_qty\n        ELSE 0\n    END) AS \"TOTAL:Float:100\"\nFROM\n    `tabBin` b\nJOIN\n    `tabItem` i ON b.item_code = i.name\nWHERE\n    b.warehouse IN (\n        \"General Store -T1 - T\", \"Packaging Store T1 - T\",\n        \"General Store- T2 - T\", \"Packaging Store - T2 - T\",\n        \"General Store- T3 - T\", \"Packaging Store - T3 - T\",\n        \"General Store -T4 - T\", \"Packaging Store - T4 - T\",\n        \"General Store- T5 - T\", \"Packaging Store - T5 - T\",\n        \"General Store- T6 - T\", \"Packaging Store - T6 - T\",\n        \"General Store- T7 - T\", \"Packaging Store - T7 - T\"\n    )\n    AND (\n        %(item_group)s IS NULL OR %(item_group)s = '' OR %(item_group)s = 'All Items' OR i.item_group = %(item_group)s\n    )\nGROUP BY\n    b.item_code, i.item_name, i.item_group\nORDER BY\n    b.item_code",
+  "ref_doctype": "Stock Ledger Entry",
+  "reference_report": null,
+  "report_name": "Stock Balance General Stores",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Stock Balance General Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Stock Balance General Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Accounts Manager"
+   },
+   {
+    "parent": "Stock Balance General Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "System Manager"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Fertilizer",
+    "fieldname": "item_group",
+    "fieldtype": "Select",
+    "label": "Item Group",
+    "mandatory": 0,
+    "options": "Fertilizer",
+    "parent": "Stock Balance Fertilizer Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-05-27 07:20:46.095719",
+  "module": "Upande Timaflor",
+  "name": "Stock Balance Fertilizer Stores",
+  "prepared_report": 0,
+  "query": "SELECT\n    b.item_code AS \"CODE:Link/Item:100\",\n    i.item_name AS \"ITEM NAME:Data:200\",\n    b.stock_uom AS \"UOM:Link/UOM:80\",\n    SUM(CASE WHEN b.warehouse = \"Fertilizer Store -T1 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 1:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Fertilizer Store -T2 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 2:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Fertilizer Store -T3 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 3:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Fertilizer Store -T4 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 4:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Fertilizer Store -T5 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 5:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Fertilizer Store -T6 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 6:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Fertilizer Store -T7 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 7:Float:100\",\n    SUM(CASE \n        WHEN b.warehouse IN (\n            \"Fertilizer Store -T1 - T\", \"Fertilizer Store -T2 - T\",\n            \"Fertilizer Store -T3 - T\", \"Fertilizer Store -T4 - T\",\n            \"Fertilizer Store -T5 - T\", \"Fertilizer Store -T6 - T\",\n            \"Fertilizer Store -T7 - T\"\n        ) THEN b.actual_qty\n        ELSE 0 \n    END) AS \"TOTAL:Float:100\"\nFROM\n    `tabBin` b\nJOIN\n    `tabItem` i ON b.item_code = i.name\nWHERE\n    b.warehouse IN (\n        \"Fertilizer Store -T1 - T\",\n        \"Fertilizer Store -T2 - T\",\n        \"Fertilizer Store -T3 - T\",\n        \"Fertilizer Store -T4 - T\",\n        \"Fertilizer Store -T5 - T\",\n        \"Fertilizer Store -T6 - T\",\n        \"Fertilizer Store -T7 - T\"\n    )\n    AND (\n        %(item_group)s IS NULL OR %(item_group)s = '' OR i.item_group = %(item_group)s\n    )\nGROUP BY\n    b.item_code, i.item_name, i.item_group\nORDER BY\n    b.item_code\n",
+  "ref_doctype": "Stock Ledger Entry",
+  "reference_report": null,
+  "report_name": "Stock Balance Fertilizer Stores",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Stock Balance Fertilizer Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Stock Balance Fertilizer Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Accounts Manager"
+   },
+   {
+    "parent": "Stock Balance Fertilizer Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "System Manager"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Chemical",
+    "fieldname": "item_group",
+    "fieldtype": "Select",
+    "label": "Item Group",
+    "mandatory": 1,
+    "options": "Chemical",
+    "parent": "Stock Balance Chemical Stores",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-05-27 12:14:33.054025",
+  "module": "Upande Timaflor",
+  "name": "Stock Balance Chemical Stores",
+  "prepared_report": 0,
+  "query": "SELECT\n    b.item_code AS \"CODE:Link/Item:100\",\n    i.item_name AS \"ITEM NAME:Data:180\",\n     b.stock_uom AS \"UOM:Link/UOM:80\",\n    SUM(CASE WHEN b.warehouse = \"Chemical Store -T1 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 1:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Chemical Store -T2 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 2:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Chemical Store -T3 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 3:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Chemical Store -T4 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 4:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Chemical Store -T5 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 5:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Chemical Store -T6 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 6:Float:100\",\n    SUM(CASE WHEN b.warehouse = \"Chemical Store -T7 - T\" THEN b.actual_qty ELSE 0 END) AS \"TIMA 7:Float:100\",\n    SUM(CASE \n        WHEN b.warehouse IN (\n            \"Chemical Store -T1 - T\", \"Chemical Store -T2 - T\",\n            \"Chemical Store -T3 - T\", \"Chemical Store -T4 - T\",\n            \"Chemical Store -T5 - T\", \"Chemical Store -T6 - T\",\n            \"Chemical Store -T7 - T\"\n        ) THEN b.actual_qty\n        ELSE 0 \n    END) AS \"TOTAL:Float:100\"\nFROM\n    `tabBin` b\nJOIN\n    `tabItem` i ON b.item_code = i.name\nWHERE\n    b.warehouse IN (\n        \"Chemical Store -T1 - T\", \"Chemical Store -T2 - T\",\n        \"Chemical Store -T3 - T\", \"Chemical Store -T4 - T\",\n        \"Chemical Store -T5 - T\", \"Chemical Store -T6 - T\",\n        \"Chemical Store -T7 - T\"\n    )\n    AND (\n        %(item_group)s IS NULL OR %(item_group)s = '' OR i.item_group = %(item_group)s\n    )\nGROUP BY\n    b.item_code, i.item_name, i.item_group\nORDER BY\n    b.item_code\n",
+  "ref_doctype": "Stock Ledger Entry",
+  "reference_report": null,
+  "report_name": "Stock Balance Chemical Stores",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Stock Balance Chemical Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Stock Balance Chemical Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Accounts Manager"
+   },
+   {
+    "parent": "Stock Balance Chemical Stores",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "System Manager"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Fuel Issuing Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Fuel Issuing Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": "{}",
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-06-18 10:24:36.280967",
+  "module": "Upande Timaflor",
+  "name": "Fuel Issuing Report",
+  "prepared_report": 0,
+  "query": "SELECT\n    CASE \n        WHEN sed.material_request IS NOT NULL THEN \n            CONCAT('<a href=\"/app/material-request/', sed.material_request, '\">', LEFT(sed.material_request, 10), '...</a>')\n        ELSE \n            CONCAT('<a href=\"/app/stock-entry/', se.name, '\">', LEFT(se.name, 10), '...</a>')\n    END AS material_request,\n\n    se.posting_date AS transaction_date,\n    \n    sed.item_name,\n    emp.employee AS employee_id,\n    emp.employee_name,\n    sed.qty,\n    sed.uom,\n    sed.s_warehouse AS source_warehouse,\n    u.full_name AS issued_by,\n\n    se.custom_driver AS driver,\n    se.custom_type_of_vehicle AS vehicle,\n    se.custom_type_of_machinery AS machinery\n\nFROM\n    `tabStock Entry` se\nJOIN\n    `tabStock Entry Detail` sed ON sed.parent = se.name\nLEFT JOIN\n    `tabAssigned To Material` emp ON emp.parent = sed.material_request\nLEFT JOIN\n    `tabUser` u ON u.name = se.owner\nWHERE\n    se.stock_entry_type = 'Material Issue'\n    AND se.posting_date BETWEEN %(from_date)s AND %(to_date)s\n    AND sed.s_warehouse IS NOT NULL\n    AND se.docstatus = 1\n    AND sed.item_code IN ('OIL019', 'OIL012')\nORDER BY\n    se.posting_date DESC, se.name\n",
+  "ref_doctype": "Stock Entry",
+  "reference_report": null,
+  "report_name": "Fuel Issuing Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Purchase Manager"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Purchase User"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Storekeeper"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock Manager"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Production Manager T7"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Senior Stores Supervisor"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Procurement Dept"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Clinician"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Farm Clinician"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Production Manager"
+   },
+   {
+    "parent": "Fuel Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Custom Reports"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 1,
+  "add_translate_data": 0,
+  "columns": [
+   {
+    "fieldname": "item_code",
+    "fieldtype": "Data",
+    "label": "ITEM CODE",
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   },
+   {
+    "fieldname": "item_name",
+    "fieldtype": "Data",
+    "label": "ITEM NAME",
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 200
+   },
+   {
+    "fieldname": "item_group",
+    "fieldtype": "Data",
+    "label": "ITEM GROUP",
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 200
+   },
+   {
+    "fieldname": "farm",
+    "fieldtype": "Data",
+    "label": "FARM",
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 180
+   },
+   {
+    "fieldname": "min_qty",
+    "fieldtype": "Float",
+    "label": "MIN",
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   },
+   {
+    "fieldname": "max_qty",
+    "fieldtype": "Float",
+    "label": "MAX",
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   },
+   {
+    "fieldname": "avg_qty",
+    "fieldtype": "Float",
+    "label": "AVG",
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   },
+   {
+    "fieldname": "total",
+    "fieldtype": "Float",
+    "label": "TOTAL",
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   }
+  ],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "FROM",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "TO",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-07-23 22:01:38.674493",
+  "module": "Stock",
+  "name": "Purchase-Wise Average Report",
+  "prepared_report": 0,
+  "query": "SELECT \n    \n    mri.item_code,\n    mri.item_name,\n    mri.item_group,\n    wh.farm,\n    MIN(mri.qty) AS min_qty,\n    MAX(mri.qty) AS max_qty,\n    AVG(mri.qty) AS avg_qty,\n    SUM(mri.qty) AS total\nFROM \n    `tabMaterial Request` mr\nJOIN \n    `tabMaterial Request Item` mri ON mri.parent = mr.name\n    JOIN `tabWarehouse` wh ON mr.set_warehouse = wh.name\nWHERE \n    mr.docstatus = 1\n    AND mr.transaction_date BETWEEN %(from_date)s AND %(to_date)s\nGROUP BY\n    mri.item_name\nORDER BY\n    farm, mri.item_code;\n",
+  "ref_doctype": "Material Request",
+  "reference_report": null,
+  "report_name": "Purchase-Wise Average Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock Manager"
+   },
+   {
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Manufacturing Manager"
+   },
+   {
+    "parent": "Purchase-Wise Average Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Manufacturing User"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 0,
+  "add_translate_data": 0,
+  "columns": [],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "From Date",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Employee Issuing Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "To Date",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Employee Issuing Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": "{}",
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-06-18 11:30:25.744885",
+  "module": "Upande Timaflor",
+  "name": "Employee Issuing Report",
+  "prepared_report": 0,
+  "query": "SELECT\n    CASE \n        WHEN sed.material_request IS NOT NULL THEN \n            CONCAT('<a href=\"/app/material-request/', sed.material_request, '\">', sed.material_request, '</a>')\n        ELSE se.name\n    END AS material_request,\n    \n    se.posting_date AS transaction_date,\n    \n    sed.item_code,\n    sed.item_name,\n    emp.employee AS employee_id,\n    emp.employee_name,\n    sed.qty,\n    sed.uom,\n    sed.s_warehouse AS source_warehouse,\n    u.full_name AS issued_by\nFROM\n    `tabStock Entry` se\nJOIN\n    `tabStock Entry Detail` sed ON sed.parent = se.name\nLEFT JOIN\n    `tabAssigned To Material` emp ON emp.parent = sed.material_request\nLEFT JOIN\n    `tabUser` u ON u.name = se.owner\nWHERE\n    se.stock_entry_type = 'Material Issue'\n    AND se.posting_date BETWEEN %(from_date)s AND %(to_date)s\n    AND sed.s_warehouse IS NOT NULL\n    AND se.docstatus = 1\n    AND sed.item_code NOT LIKE '%%MED%%'\n    AND sed.s_warehouse NOT LIKE '%%Clinic%%'\nORDER BY\n    se.posting_date DESC, se.name",
+  "ref_doctype": "Stock Entry",
+  "reference_report": null,
+  "report_name": "Employee Issuing Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Purchase Manager"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Purchase User"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Storekeeper"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock Manager"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Production Manager T7"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Senior Stores Supervisor"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Procurement Dept"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Clinician"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Farm Clinician"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Production Manager"
+   },
+   {
+    "parent": "Employee Issuing Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Custom Reports"
+   }
+  ],
+  "timeout": 0
+ },
+ {
+  "add_total_row": 1,
+  "add_translate_data": 0,
+  "columns": [
+   {
+    "fieldname": "item_code",
+    "fieldtype": "Data",
+    "label": "ITEM CODE",
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   },
+   {
+    "fieldname": "item_name",
+    "fieldtype": "Data",
+    "label": "ITEM NAME",
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 200
+   },
+   {
+    "fieldname": "item_group",
+    "fieldtype": "Data",
+    "label": "ITEM GROUP",
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 200
+   },
+   {
+    "fieldname": "farm",
+    "fieldtype": "Data",
+    "label": "FARM",
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 180
+   },
+   {
+    "fieldname": "min_qty",
+    "fieldtype": "Float",
+    "label": "MIN",
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   },
+   {
+    "fieldname": "max_qty",
+    "fieldtype": "Float",
+    "label": "MAX",
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   },
+   {
+    "fieldname": "avg_qty",
+    "fieldtype": "Float",
+    "label": "AVG",
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   },
+   {
+    "fieldname": "total",
+    "fieldtype": "Float",
+    "label": "TOTAL",
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "columns",
+    "parenttype": "Report",
+    "width": 120
+   }
+  ],
+  "disabled": 0,
+  "docstatus": 0,
+  "doctype": "Report",
+  "filters": [
+   {
+    "default": "Today",
+    "fieldname": "from_date",
+    "fieldtype": "Date",
+    "label": "FROM",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   },
+   {
+    "default": "Today",
+    "fieldname": "to_date",
+    "fieldtype": "Date",
+    "label": "TO",
+    "mandatory": 0,
+    "options": null,
+    "parent": "Packhouse Report",
+    "parentfield": "filters",
+    "parenttype": "Report",
+    "wildcard_filter": 0
+   }
+  ],
+  "is_standard": "No",
+  "javascript": null,
+  "json": null,
+  "letter_head": "Timaflor Letterhead",
+  "modified": "2025-04-29 15:48:47.685987",
+  "module": "Stock",
+  "name": "Packhouse Report",
+  "prepared_report": 0,
+  "query": "SELECT \n    \n    mri.item_code,\n    mri.item_name,\n    mri.item_group,\n    wh.farm,\n    MIN(mri.qty) AS min_qty,\n    MAX(mri.qty) AS max_qty,\n    AVG(mri.qty) AS avg_qty,\n    SUM(mri.qty) AS total\nFROM \n    `tabMaterial Request` mr\nJOIN \n    `tabMaterial Request Item` mri ON mri.parent = mr.name\n    JOIN `tabWarehouse` wh ON mr.set_warehouse = wh.name\nWHERE \n    mr.docstatus = 1\n    AND mr.transaction_date BETWEEN %(from_date)s AND %(to_date)s\nGROUP BY\n    mri.item_name\nORDER BY\n    farm, mri.item_code;\n",
+  "ref_doctype": "Material Request",
+  "reference_report": null,
+  "report_name": "Packhouse Report",
+  "report_script": null,
+  "report_type": "Query Report",
+  "roles": [
+   {
+    "parent": "Packhouse Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock User"
+   },
+   {
+    "parent": "Packhouse Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Stock Manager"
+   },
+   {
+    "parent": "Packhouse Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Manufacturing Manager"
+   },
+   {
+    "parent": "Packhouse Report",
+    "parentfield": "roles",
+    "parenttype": "Report",
+    "role": "Manufacturing User"
+   }
+  ],
+  "timeout": 0
+ }
+]
